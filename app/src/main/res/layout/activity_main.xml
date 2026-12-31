@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="20mm Sieve Analysis"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp" />
+
+        <EditText
+            android:id="@+id/etTotal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="Total Sample Weight (g)"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/et40"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="40mm Retained (g)"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/et20"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="20mm Retained (g)"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/et10"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="10mm Retained (g)"
+            android:inputType="number" />
+
+        <EditText
+            android:id="@+id/et475"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="4.75mm Retained (g)"
+            android:inputType="number" />
+
+        <Button
+            android:id="@+id/btnCalcExport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Calculate &amp; Export CSV"
+            android:layout_marginTop="12dp" />
+
+        <TextView
+            android:id="@+id/tvResult"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="15sp"
+            android:layout_marginTop="14dp" />
+    </LinearLayout>
+</ScrollView>
