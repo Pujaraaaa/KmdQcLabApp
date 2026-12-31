@@ -1,4 +1,4 @@
-package com.pujaraaaa.kmdqclabapp
+package com.kmd.qclab
 
 import android.os.Bundle
 import android.os.Environment
