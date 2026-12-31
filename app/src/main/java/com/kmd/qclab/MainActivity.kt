@@ -4,204 +4,221 @@ import android.os.Bundle
 import android.os.Environment
 import android.text.InputType
 import android.view.View
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.Spinner
-import android.widget.TextView
-import android.widget.Toast
+import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.widget.doAfterTextChanged
 import java.io.File
 import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import java.util.*
 import kotlin.math.roundToInt
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var spTestType: Spinner
     private lateinit var container: LinearLayout
+    private lateinit var btnExportCsv: Button
     private lateinit var tvResult: TextView
-    private var currentTest = "20MM"
+
+    private val inputs = mutableListOf<EditText>()
+    private var currentTest = "20mm Sieve"
+    private var lastCsvRow = ""
+
+    private data class FieldSpec(val label: String, val tip: String)
+
+    private val tests = listOf(
+        "20mm Sieve", "10mm Sieve", "Sand Analysis",
+        "Moisture Content", "Silt Content", "FDD (Compaction)"
+    )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val spinner = findViewById<Spinner>(R.id.spTestType)
+        spTestType = findViewById(R.id.spTestType)
         container = findViewById(R.id.layoutInputs)
+        btnExportCsv = findViewById(R.id.btnExportCsv)
         tvResult = findViewById(R.id.tvResult)
-        val btnExport = findViewById<Button>(R.id.btnExportCsv)
 
-        val tests = listOf(
-            "20MM" to "20mm Sieve",
-            "10MM" to "10mm Sieve",
-            "SAND" to "Sand Analysis",
-            "MOISTURE" to "Moisture Content",
-            "SILT" to "Silt Content",
-            "FDD" to "FDD (Compaction)"
-        )
-
-        spinner.adapter = ArrayAdapter(
-            this,
-            android.R.layout.simple_spinner_dropdown_item,
-            tests.map { it.second }
-        )
-
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(
-                parent: AdapterView<*>?,
-                view: View?,
-                position: Int,
-                id: Long
-            ) {
-                currentTest = tests[position].first
+        spTestType.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, tests)
+        spTestType.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) {
+                currentTest = tests[pos]
                 renderForm(currentTest)
             }
-
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
+            override fun onNothingSelected(p: AdapterView<*>?) {}
         }
 
-        btnExport.setOnClickListener { exportCurrentCsv() }
-        renderForm("20MM")
+        btnExportCsv.setOnClickListener { exportCsv() }
+        renderForm(currentTest)
     }
 
     private fun renderForm(type: String) {
         container.removeAllViews()
+        inputs.clear()
         tvResult.text = ""
+        lastCsvRow = ""
 
-        val fields = when (type) {
-            "20MM" -> listOf("Total", "40mm", "20mm", "10mm", "4.75mm")
-            "10MM" -> listOf("Total", "20mm", "10mm", "4.75mm", "2.36mm")
-            "SAND" -> listOf("Total", "4.75mm", "2.36mm", "1.18mm", "600um", "300um", "150um")
-            "MOISTURE" -> listOf("Wet Wt (g)", "Dry Wt (g)")
-            "SILT" -> listOf("Sample (g)", "Silt (g)")
-            "FDD" -> listOf(
-                "W1 Total (g)",
-                "W2 Wet Hole (g)",
-                "W3 Cone (g)",
-                "W4 Balance (g)",
-                "Sand Density",
-                "MDD",
-                "Moisture %"
+        val specs = when (type) {
+            "20mm Sieve" -> listOf(
+                FieldSpec("Total Weight (g)", "Whole sample wt"),
+                FieldSpec("Retained 20mm (g)", "20mm retained"),
+                FieldSpec("Retained 10mm (g)", "10mm retained"),
+                FieldSpec("Retained 4.75mm (g)", "4.75mm retained"),
+                FieldSpec("Retained 2.36mm (g)", "2.36mm retained")
             )
-            else -> emptyList()
+            "10mm Sieve" -> listOf(
+                FieldSpec("Total Weight (g)", "Whole sample wt"),
+                FieldSpec("Retained 10mm (g)", "10mm retained"),
+                FieldSpec("Retained 4.75mm (g)", "4.75mm retained"),
+                FieldSpec("Retained 2.36mm (g)", "2.36mm retained"),
+                FieldSpec("Retained 1.18mm (g)", "1.18mm retained")
+            )
+            "Sand Analysis" -> listOf(
+                FieldSpec("Total Weight (g)", "Whole sand wt"),
+                FieldSpec("Retained 4.75mm (g)", "4.75mm retained"),
+                FieldSpec("Retained 2.36mm (g)", "2.36mm retained"),
+                FieldSpec("Retained 1.18mm (g)", "1.18mm retained"),
+                FieldSpec("Retained 600um (g)", "600um retained"),
+                FieldSpec("Retained 300um (g)", "300um retained"),
+                FieldSpec("Retained 150um (g)", "150um retained")
+            )
+            "Moisture Content" -> listOf(
+                FieldSpec("Wet Weight (g)", "Before drying"),
+                FieldSpec("Dry Weight (g)", "After drying")
+            )
+            "Silt Content" -> listOf(
+                FieldSpec("A - Total Sample (g)", "Initial sand wt"),
+                FieldSpec("B - Washed/Retained (g)", "After washing")
+            )
+            else -> listOf(
+                FieldSpec("W1 Initial Cylinder (g)", "Ref: 16500 g"),
+                FieldSpec("W2 After Pouring (g)", "H1: 9869, H2: 9956"),
+                FieldSpec("W3 Cone Sand (g)", "Ref: 1065 g"),
+                FieldSpec("W4 Wet Soil (g)", "H1: 5566, H2: 5479"),
+                FieldSpec("Sand Density (gm/cc)", "Ref: 1.421"),
+                FieldSpec("MDD (gm/cc)", "Ref: 2.290"),
+                FieldSpec("Moisture %", "OMC ref: 6.930%")
+            )
         }
 
-        val inputs = fields.map { hint ->
-            EditText(this).apply {
-                this.hint = hint
-                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-                doAfterTextChanged { calculate(type, container) }
-                container.addView(this)
+        for (spec in specs) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = 14 }
             }
+            val edit = EditText(this).apply {
+                hint = spec.label
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                doAfterTextChanged { calculate(type) }
+            }
+            val tipBtn = Button(this).apply {
+                text = "?"
+                TooltipCompat.setTooltipText(this, spec.tip)
+                setOnClickListener {
+                    Toast.makeText(this@MainActivity, "${spec.label}: ${spec.tip}", Toast.LENGTH_LONG).show()
+                }
+            }
+            row.addView(edit)
+            row.addView(tipBtn)
+            container.addView(row)
+            inputs.add(edit)
         }
-        container.tag = inputs
+
+        if (type == "FDD (Compaction)") {
+            val refText = TextView(this).apply {
+                text = "Instructions (IS 2720 Part 28):\nSand Density = 1.421 gm/cc | W3 = 1065 g | W1 = 16500 g\nMDD = 2.290 gm/cc | OMC = 6.930%\nHole 1: W2=9869, W4=5566 (gb=2.436, gd=2.266)\nHole 2: W2=9956, W4=5479 (gb=2.425, gd=2.266)"
+                textSize = 12f
+                setPadding(0, 14, 0, 8)
+            }
+            container.addView(refText)
+        }
     }
 
-    private fun valOf(et: EditText): Double =
-        et.text.toString().trim().toDoubleOrNull() ?: 0.0
+    private fun v(i: Int) = inputs.getOrNull(i)?.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
 
-    private fun calculate(type: String, box: LinearLayout) {
-        @Suppress("UNCHECKED_CAST")
-        val ets = box.tag as? List<EditText> ?: return
-        if (ets.all { it.text.isNullOrBlank() }) {
+    private fun calculate(type: String) {
+        if (inputs.all { it.text.isNullOrBlank() }) {
             tvResult.text = ""
+            lastCsvRow = ""
             return
         }
-
-        tvResult.text = when (type) {
-            "20MM", "10MM" -> {
-                val total = valOf(ets[0]).roundToInt()
-                val retained = ets.drop(1).map { valOf(it).roundToInt() }
-                val pan = (total - retained.sum()).coerceAtLeast(0)
-                var cum = 0
-                val passing = retained.map { r ->
-                    cum += r
-                    val pct = if (total > 0) ((total - cum) * 100.0 / total) else 0.0
-                    String.format(Locale.US, "%.1f%%", pct)
-                }
-                "Pan: ${pan}g | Passing: ${passing.joinToString(" | ")}"
+        when (type) {
+            "20mm Sieve", "10mm Sieve" -> {
+                val t = v(0).coerceAtLeast(1.0)
+                val r1 = v(1); val r2 = v(2); val r3 = v(3); val r4 = v(4)
+                val pan = (t - (r1 + r2 + r3 + r4)).coerceAtLeast(0.0).roundToInt()
+                val p1 = (t - r1) / t * 100.0
+                val p2 = (t - (r1 + r2)) / t * 100.0
+                val p3 = (t - (r1 + r2 + r3)) / t * 100.0
+                val p4 = (t - (r1 + r2 + r3 + r4)) / t * 100.0
+                tvResult.text = String.format(Locale.US, "Pan: %dg | Passing: %.1f%% | %.1f%% | %.1f%% | %.1f%%", pan, p1, p2, p3, p4)
+                lastCsvRow = "${t.roundToInt()},${r1.roundToInt()},${r2.roundToInt()},${r3.roundToInt()},${r4.roundToInt()},$pan"
             }
-            "SAND" -> {
-                val total = valOf(ets[0]).roundToInt()
-                val retained = ets.drop(1).map { valOf(it).roundToInt() }
-                val pan = (total - retained.sum()).coerceAtLeast(0)
-                var cum = 0
-                val cumPct = retained.map { r ->
-                    cum += r
-                    if (total > 0) (cum * 100.0 / total) else 0.0
-                }
-                val fm = cumPct.sum() / 100.0
-                String.format(Locale.US, "Pan: %dg | FM: %.2f", pan, fm)
+            "Sand Analysis" -> {
+                val t = v(0).coerceAtLeast(1.0)
+                val r = (1..6).map { v(it) }
+                val sumR = r.sum()
+                val pan = (t - sumR).coerceAtLeast(0.0).roundToInt()
+                val cum = (1..6).map { idx -> r.take(idx).sum() / t * 100.0 }
+                val fm = cum.sum() / 100.0
+                val warn = if (sumR > t) " (Retained > Total)" else ""
+                tvResult.text = String.format(Locale.US, "Pan: %dg | FM: %.2f%s", pan, fm, warn)
+                lastCsvRow = "${t.roundToInt()},$pan,${String.format(Locale.US, "%.2f", fm)}"
             }
-            "MOISTURE" -> {
-                val wet = valOf(ets[0])
-                val dry = valOf(ets[1])
-                val m = if (dry > 0) ((wet - dry) / dry) * 100.0 else 0.0
-                String.format(Locale.US, "Moisture: %.2f%%", m)
+            "Moisture Content" -> {
+                val wet = v(0); val dry = v(1).coerceAtLeast(1.0)
+                val mc = (wet - dry) / dry * 100.0
+                tvResult.text = String.format(Locale.US, "Moisture: %.2f%%", mc)
+                lastCsvRow = "${wet.roundToInt()},${dry.roundToInt()},${String.format(Locale.US, "%.2f", mc)}"
             }
-            "SILT" -> {
-                val sample = valOf(ets[0])
-                val silt = valOf(ets[1])
-                val pct = if (sample > 0) (silt / sample) * 100.0 else 0.0
-                String.format(Locale.US, "Silt: %.2f%%", pct)
+            "Silt Content" -> {
+                val a = v(0).coerceAtLeast(1.0); val b = v(1)
+                val c = (a - b).coerceAtLeast(0.0)
+                val pct = c / a * 100.0
+                tvResult.text = String.format(Locale.US, "C (A-B): %dg | Silt: %.2f%%", c.roundToInt(), pct)
+                lastCsvRow = "${a.roundToInt()},${b.roundToInt()},${c.roundToInt()},${String.format(Locale.US, "%.2f", pct)}"
             }
-            "FDD" -> {
-                val w1 = valOf(ets[0]).roundToInt()
-                val w2 = valOf(ets[1]).roundToInt()
-                val w3 = valOf(ets[2]).roundToInt()
-                val w4 = valOf(ets[3]).roundToInt()
-                val sandDen = valOf(ets[4])
-                val mdd = valOf(ets[5])
-                val mc = valOf(ets[6])
-                val sandUsed = (w1 - w2 - w3).coerceAtLeast(1)
-                val holeVol = sandUsed / sandDen.coerceAtLeast(0.01)
-                val bulkDen = w4 / holeVol
-                val dryDen = bulkDen / (1.0 + mc / 100.0)
-                val comp = if (mdd > 0) (dryDen / mdd) * 100.0 else 0.0
-                String.format(
-                    Locale.US,
-                    "γb: %.3f | γd: %.3f | Comp: %.2f%%",
-                    bulkDen,
-                    dryDen,
-                    comp
-                )
+            else -> {
+                val w1 = v(0); val w2 = v(1); val w3 = v(2); val w4 = v(3)
+                val sd = v(4).takeIf { it > 0.0 } ?: 1.421
+                val mdd = v(5).takeIf { it > 0.0 } ?: 2.290
+                val mc = v(6)
+                val sandHole = (w1 - w2 - w3).coerceAtLeast(1.0)
+                val gb = w4 / (sandHole / sd)
+                val gd = gb / (1.0 + mc / 100.0)
+                val comp = gd / mdd * 100.0
+                tvResult.text = String.format(Locale.US, "Sand: %dg | gb: %.3f | gd: %.3f | Comp: %.2f%%", sandHole.roundToInt(), gb, gd, comp)
+                lastCsvRow = "${w1.roundToInt()},${w2.roundToInt()},${w3.roundToInt()},${w4.roundToInt()},$sd,$mdd,$mc,${String.format(Locale.US, "%.3f", gb)},${String.format(Locale.US, "%.3f", gd)},${String.format(Locale.US, "%.2f", comp)}"
             }
-            else -> ""
         }
     }
 
-    private fun exportCurrentCsv() {
-        val dir = File(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS),
-            "QC_Logs"
-        )
-        if (!dir.exists()) dir.mkdirs()
-
-        val fileName = when (currentTest) {
-            "20MM" -> "sieve_20mm_log.csv"
-            "10MM" -> "sieve_10mm_log.csv"
-            "SAND" -> "sand_analysis_log.csv"
-            "MOISTURE" -> "moisture_log.csv"
-            "SILT" -> "silt_log.csv"
-            "FDD" -> "fdd_log.csv"
-            else -> "qc_log.csv"
+    private fun exportCsv() {
+        if (lastCsvRow.isEmpty()) {
+            Toast.makeText(this, "Pehle values daalo", Toast.LENGTH_SHORT).show()
+            return
         }
-        val file = File(dir, fileName)
-        val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
-
-        @Suppress("UNCHECKED_CAST")
-        val ets = (container.tag as? List<EditText>).orEmpty()
-        val rawVals = ets.joinToString(",") { it.text.toString().trim() }
-        val line = "$ts,$currentTest,$rawVals,\"${tvResult.text}\"\n"
-
-        if (!file.exists()) {
-            file.writeText("timestamp,test,inputs,summary\n")
+        try {
+            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "QC_Logs")
+            if (!dir.exists()) dir.mkdirs()
+            val name = when (currentTest) {
+                "20mm Sieve" -> "sieve_20mm_log.csv"
+                "10mm Sieve" -> "sieve_10mm_log.csv"
+                "Sand Analysis" -> "sand_analysis_log.csv"
+                "Moisture Content" -> "moisture_log.csv"
+                "Silt Content" -> "silt_log.csv"
+                else -> "fdd_log.csv"
+            }
+            val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            File(dir, name).appendText("$ts,$lastCsvRow\n")
+            Toast.makeText(this, "Saved: $name", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
         }
-        file.appendText(line)
-        Toast.makeText(this, "Saved: ${file.absolutePath}", Toast.LENGTH_LONG).show()
     }
 }
