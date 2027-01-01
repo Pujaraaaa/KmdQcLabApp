@@ -1,5 +1,7 @@
 package com.kmd.qclab
 
+import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Environment
 import android.text.InputType
@@ -21,14 +23,18 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvResult: TextView
 
     private val inputs = mutableListOf<EditText>()
-    private var currentTest = "20mm Sieve"
+    private var currentTest = "Moisture Content (QC13)"
     private var lastCsvRow = ""
 
     private data class FieldSpec(val label: String, val tip: String)
 
     private val tests = listOf(
-        "20mm Sieve", "10mm Sieve", "Sand Analysis",
-        "Moisture Content", "Silt Content", "FDD (Compaction)"
+        "Moisture Content (QC13)",
+        "20mm Aggregate (QC18)",
+        "10mm Aggregate",
+        "Fine Aggregate - Zone II (QC17)",
+        "Silt & Clay Content (QC14)",
+        "Field Density Test - FDD (QC07)"
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +59,17 @@ class MainActivity : AppCompatActivity() {
         renderForm(currentTest)
     }
 
+    private fun addSectionHeader(title: String) {
+        val tv = TextView(this).apply {
+            text = title
+            textSize = 14f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(Color.parseColor("#D0BCFF"))
+            setPadding(0, 12, 0, 8)
+        }
+        container.addView(tv)
+    }
+
     private fun renderForm(type: String) {
         container.removeAllViews()
         inputs.clear()
@@ -60,46 +77,69 @@ class MainActivity : AppCompatActivity() {
         lastCsvRow = ""
 
         val specs = when (type) {
-            "20mm Sieve" -> listOf(
-                FieldSpec("Total Weight (g)", "Whole sample wt"),
-                FieldSpec("Retained 20mm (g)", "20mm retained"),
-                FieldSpec("Retained 10mm (g)", "10mm retained"),
-                FieldSpec("Retained 4.75mm (g)", "4.75mm retained"),
-                FieldSpec("Retained 2.36mm (g)", "2.36mm retained")
-            )
-            "10mm Sieve" -> listOf(
-                FieldSpec("Total Weight (g)", "Whole sample wt"),
-                FieldSpec("Retained 10mm (g)", "10mm retained"),
-                FieldSpec("Retained 4.75mm (g)", "4.75mm retained"),
-                FieldSpec("Retained 2.36mm (g)", "2.36mm retained"),
-                FieldSpec("Retained 1.18mm (g)", "1.18mm retained")
-            )
-            "Sand Analysis" -> listOf(
-                FieldSpec("Total Weight (g)", "Whole sand wt"),
-                FieldSpec("Retained 4.75mm (g)", "4.75mm retained"),
-                FieldSpec("Retained 2.36mm (g)", "2.36mm retained"),
-                FieldSpec("Retained 1.18mm (g)", "1.18mm retained"),
-                FieldSpec("Retained 600um (g)", "600um retained"),
-                FieldSpec("Retained 300um (g)", "300um retained"),
-                FieldSpec("Retained 150um (g)", "150um retained")
-            )
-            "Moisture Content" -> listOf(
-                FieldSpec("Wet Weight (g)", "Before drying"),
-                FieldSpec("Dry Weight (g)", "After drying")
-            )
-            "Silt Content" -> listOf(
-                FieldSpec("A - Total Sample (g)", "Initial sand wt"),
-                FieldSpec("B - Washed/Retained (g)", "After washing")
-            )
-            else -> listOf(
-                FieldSpec("W1 Initial Cylinder (g)", "Ref: 16500 g"),
-                FieldSpec("W2 After Pouring (g)", "H1: 9869, H2: 9956"),
-                FieldSpec("W3 Cone Sand (g)", "Ref: 1065 g"),
-                FieldSpec("W4 Wet Soil (g)", "H1: 5566, H2: 5479"),
-                FieldSpec("Sand Density (gm/cc)", "Ref: 1.421"),
-                FieldSpec("MDD (gm/cc)", "Ref: 2.290"),
-                FieldSpec("Moisture %", "OMC ref: 6.930%")
-            )
+            "Moisture Content (QC13)" -> {
+                addSectionHeader("IS 2720 Part-II | Sample-01 & Sample-02")
+                listOf(
+                    FieldSpec("20mm: W1 Wet (g)", "Weight of wet sample"),
+                    FieldSpec("20mm: W2 Dry (g)", "Weight of dry sample"),
+                    FieldSpec("10mm: W1 Wet (g)", "Weight of wet sample"),
+                    FieldSpec("10mm: W2 Dry (g)", "Weight of dry sample"),
+                    FieldSpec("Sand: W1 Wet (g)", "Crushed sand wet wt"),
+                    FieldSpec("Sand: W2 Dry (g)", "Crushed sand dry wt")
+                )
+            }
+            "20mm Aggregate (QC18)" -> {
+                addSectionHeader("IS 383-2016 Table-07 | Limits: 40mm=100, 20mm=85-100, 10mm=0-20, 4.75mm=0-5")
+                listOf(
+                    FieldSpec("Total Sample Wt (g)", "Wt of sample"),
+                    FieldSpec("Retained 40mm (g)", "IS limit: 100% passing"),
+                    FieldSpec("Retained 20mm (g)", "IS limit: 85-100% passing"),
+                    FieldSpec("Retained 10mm (g)", "IS limit: 0-20% passing"),
+                    FieldSpec("Retained 4.75mm (g)", "IS limit: 0-5% passing")
+                )
+            }
+            "10mm Aggregate" -> {
+                addSectionHeader("IS 383-2016 Table-07 | Limits: 12.5mm=100, 10mm=85-100, 4.75mm=0-20, 2.36mm=0-5")
+                listOf(
+                    FieldSpec("Total Sample Wt (g)", "Wt of sample"),
+                    FieldSpec("Retained 12.5mm (g)", "IS limit: 100% passing"),
+                    FieldSpec("Retained 10mm (g)", "IS limit: 85-100% passing"),
+                    FieldSpec("Retained 4.75mm (g)", "IS limit: 0-20% passing"),
+                    FieldSpec("Retained 2.36mm (g)", "IS limit: 0-5% passing")
+                )
+            }
+            "Fine Aggregate - Zone II (QC17)" -> {
+                addSectionHeader("IS 383-2016 Table-09 | Zone II: 10=100, 4.75=90-100, 2.36=75-100, 1.18=55-90, 600=35-59, 300=8-35, 150=0-20")
+                listOf(
+                    FieldSpec("Total Sample Wt (g)", "Wt of fine aggregate"),
+                    FieldSpec("Retained 10 mm (g)", "Zone II: 100%"),
+                    FieldSpec("Retained 4.75 mm (g)", "Zone II: 90-100%"),
+                    FieldSpec("Retained 2.36 mm (g)", "Zone II: 75-100%"),
+                    FieldSpec("Retained 1.18 mm (g)", "Zone II: 55-90%"),
+                    FieldSpec("Retained 600 mic (g)", "Zone II: 35-59%"),
+                    FieldSpec("Retained 300 mic (g)", "Zone II: 8-35%"),
+                    FieldSpec("Retained 150 mic (g)", "Zone II: 0-20%")
+                )
+            }
+            "Silt & Clay Content (QC14)" -> {
+                addSectionHeader("IS 2386 Part-I | C = A - B | Silt% = (C / A) x 100")
+                listOf(
+                    FieldSpec("A - Dry Wt Total (g)", "Dry wt of total sample"),
+                    FieldSpec("B - Dry Wt Retained 75um (g)", "After wet sieving")
+                )
+            }
+            else -> {
+                addSectionHeader("IS 2720 Part-28 | Enter Field Readings")
+                listOf(
+                    FieldSpec("Ww - Wet Soil in Hole (g)", "Excavated wet material"),
+                    FieldSpec("W1 - Cylinder Before (g)", "Sheet ref: 16500 g"),
+                    FieldSpec("W2 - Cylinder After (g)", "Hole 1 ref: 9869, Hole 2: 9956"),
+                    FieldSpec("W3 - Cone Sand (g)", "Sheet ref: 1065 g"),
+                    FieldSpec("Sand Density ys (gm/cc)", "Sheet ref: 1.386 (lab cal: 1.421)"),
+                    FieldSpec("MDD ydMax (gm/cc)", "Sheet ref: 2.290"),
+                    FieldSpec("Moisture w (%)", "OMC ref: 6.930%")
+                )
+            }
         }
 
         for (spec in specs) {
@@ -108,7 +148,7 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = 14 }
+                ).apply { bottomMargin = 12 }
             }
             val edit = EditText(this).apply {
                 hint = spec.label
@@ -129,17 +169,52 @@ class MainActivity : AppCompatActivity() {
             inputs.add(edit)
         }
 
-        if (type == "FDD (Compaction)") {
-            val refText = TextView(this).apply {
-                text = "Instructions (IS 2720 Part 28):\nSand Density = 1.421 gm/cc | W3 = 1065 g | W1 = 16500 g\nMDD = 2.290 gm/cc | OMC = 6.930%\nHole 1: W2=9869, W4=5566 (gb=2.436, gd=2.266)\nHole 2: W2=9956, W4=5479 (gb=2.425, gd=2.266)"
-                textSize = 12f
-                setPadding(0, 14, 0, 8)
-            }
-            container.addView(refText)
+        val instructionsText = when (type) {
+            "Moisture Content (QC13)" -> """
+                Instructions (DOC: MMRDA/RPPL/MML05/CA-151/QC13):
+                • W3 (Water) = W1 - W2 | MC% = (W3 / W2) x 100
+                • App calculates 20mm, 10mm & Crushed Sand MC% + Avg.
+            """.trimIndent()
+            "20mm Aggregate (QC18)" -> """
+                Instructions (DOC: MMRDA/RPPL/MML05/CA-151/QC18):
+                • Single-sized graded IS 383-2016 Table-07
+                • Passing limits: 40=100 | 20=85-100 | 10=0-20 | 4.75=0-5
+            """.trimIndent()
+            "10mm Aggregate" -> """
+                Instructions (IS 383-2016 Table-07):
+                • Passing limits: 12.5=100 | 10=85-100 | 4.75=0-20 | 2.36=0-5
+            """.trimIndent()
+            "Fine Aggregate - Zone II (QC17)" -> """
+                Instructions (DOC: MMRDA/RPPL/MML05/CA-151/QC17):
+                • Zone II % Passing: 10mm=100, 4.75=90-100, 2.36=75-100, 1.18=55-90, 600mic=35-59, 300mic=8-35, 150mic=0-20
+            """.trimIndent()
+            "Silt & Clay Content (QC14)" -> """
+                Instructions (DOC: MMRDA/RPPL/MML05/CA-151/QC14):
+                • C = A - B (Material finer than 75 micron)
+                • Silt & Clay % = (C / A) x 100
+            """.trimIndent()
+            else -> """
+                Instructions & Calibration (DOC: MMRDA/RPPL/MML05/CA-151/QC07, IS 2720 Part-28):
+                • Sheet Defaults: ys = 1.386 gm/cc | W1 = 16500 g | W3 = 1065 g | MDD = 2.290 gm/cc | OMC = 6.930%
+                • Hole 1 Ref: W2 = 9869 g, W4 = 5566 g (gb = 2.436, gd = 2.266)
+                • Hole 2 Ref: W2 = 9956 g, W4 = 5479 g (gb = 2.425, gd = 2.266)
+                • Formulas: W4 = W1 - W2 - W3 | gb = (Ww / W4) x ys | gd = 100 x gb / (100 + w) | Comp% = 100 x gd / MDD
+            """.trimIndent()
         }
+
+        val infoBox = TextView(this).apply {
+            text = instructionsText
+            textSize = 12f
+            setTextColor(Color.parseColor("#CFC9DC"))
+            setPadding(0, 14, 0, 8)
+        }
+        container.addView(infoBox)
     }
 
     private fun v(i: Int) = inputs.getOrNull(i)?.text?.toString()?.trim()?.toDoubleOrNull() ?: 0.0
+
+    private fun calcMc(wet: Double, dry: Double): Double =
+        if (dry > 0.0) ((wet - dry) / dry) * 100.0 else 0.0
 
     private fun calculate(type: String) {
         if (inputs.all { it.text.isNullOrBlank() }) {
@@ -147,8 +222,22 @@ class MainActivity : AppCompatActivity() {
             lastCsvRow = ""
             return
         }
+
         when (type) {
-            "20mm Sieve", "10mm Sieve" -> {
+            "Moisture Content (QC13)" -> {
+                val mc20 = calcMc(v(0), v(1))
+                val mc10 = calcMc(v(2), v(3))
+                val mcSand = calcMc(v(4), v(5))
+                val avg = (mc20 + mc10 + mcSand) / 3.0
+                tvResult.text = String.format(
+                    Locale.US,
+                    "20mm: %.2f%% | 10mm: %.2f%% | Sand: %.2f%% | Avg: %.2f%%",
+                    mc20, mc10, mcSand, avg
+                )
+                lastCsvRow = "${v(0)},${v(1)},${String.format(Locale.US, "%.2f", mc20)},${v(2)},${v(3)},${String.format(Locale.US, "%.2f", mc10)},${v(4)},${v(5)},${String.format(Locale.US, "%.2f", mcSand)},${String.format(Locale.US, "%.2f", avg)}"
+            }
+
+            "20mm Aggregate (QC18)", "10mm Aggregate" -> {
                 val t = v(0).coerceAtLeast(1.0)
                 val r1 = v(1); val r2 = v(2); val r3 = v(3); val r4 = v(4)
                 val pan = (t - (r1 + r2 + r3 + r4)).coerceAtLeast(0.0).roundToInt()
@@ -156,44 +245,67 @@ class MainActivity : AppCompatActivity() {
                 val p2 = (t - (r1 + r2)) / t * 100.0
                 val p3 = (t - (r1 + r2 + r3)) / t * 100.0
                 val p4 = (t - (r1 + r2 + r3 + r4)) / t * 100.0
-                tvResult.text = String.format(Locale.US, "Pan: %dg | Passing: %.1f%% | %.1f%% | %.1f%% | %.1f%%", pan, p1, p2, p3, p4)
+                tvResult.text = String.format(
+                    Locale.US,
+                    "Pan: %dg | Passing: %.1f%% | %.1f%% | %.1f%% | %.1f%%",
+                    pan, p1, p2, p3, p4
+                )
                 lastCsvRow = "${t.roundToInt()},${r1.roundToInt()},${r2.roundToInt()},${r3.roundToInt()},${r4.roundToInt()},$pan"
             }
-            "Sand Analysis" -> {
+
+            "Fine Aggregate - Zone II (QC17)" -> {
                 val t = v(0).coerceAtLeast(1.0)
-                val r = (1..6).map { v(it) }
+                val r = (1..7).map { v(it) }
                 val sumR = r.sum()
                 val pan = (t - sumR).coerceAtLeast(0.0).roundToInt()
-                val cum = (1..6).map { idx -> r.take(idx).sum() / t * 100.0 }
-                val fm = cum.sum() / 100.0
-                val warn = if (sumR > t) " (Retained > Total)" else ""
-                tvResult.text = String.format(Locale.US, "Pan: %dg | FM: %.2f%s", pan, fm, warn)
-                lastCsvRow = "${t.roundToInt()},$pan,${String.format(Locale.US, "%.2f", fm)}"
+                val cumPct = (1..7).map { idx -> r.take(idx).sum() / t * 100.0 }
+                val fm = (cumPct[1] + cumPct[2] + cumPct[3] + cumPct[4] + cumPct[5] + cumPct[6]) / 100.0
+                val p475 = 100.0 - cumPct[1]
+                val p600 = 100.0 - cumPct[4]
+                val p150 = 100.0 - cumPct[6]
+                val zoneOk = (p475 in 90.0..100.0) && (p600 in 35.0..59.0) && (p150 in 0.0..20.0)
+                val status = if (zoneOk) "Zone II OK" else "Check Zone II"
+                val warn = if (sumR > t) " (Ret>Tot)" else ""
+                tvResult.text = String.format(
+                    Locale.US,
+                    "Pan: %dg | FM: %.2f | %s%s",
+                    pan, fm, status, warn
+                )
+                lastCsvRow = "${t.roundToInt()},$pan,${String.format(Locale.US, "%.2f", fm)},$status"
             }
-            "Moisture Content" -> {
-                val wet = v(0); val dry = v(1).coerceAtLeast(1.0)
-                val mc = (wet - dry) / dry * 100.0
-                tvResult.text = String.format(Locale.US, "Moisture: %.2f%%", mc)
-                lastCsvRow = "${wet.roundToInt()},${dry.roundToInt()},${String.format(Locale.US, "%.2f", mc)}"
-            }
-            "Silt Content" -> {
-                val a = v(0).coerceAtLeast(1.0); val b = v(1)
+
+            "Silt & Clay Content (QC14)" -> {
+                val a = v(0).coerceAtLeast(1.0)
+                val b = v(1)
                 val c = (a - b).coerceAtLeast(0.0)
-                val pct = c / a * 100.0
-                tvResult.text = String.format(Locale.US, "C (A-B): %dg | Silt: %.2f%%", c.roundToInt(), pct)
+                val pct = (c / a) * 100.0
+                tvResult.text = String.format(
+                    Locale.US,
+                    "C (A-B): %dg | Silt & Clay: %.2f%%",
+                    c.roundToInt(), pct
+                )
                 lastCsvRow = "${a.roundToInt()},${b.roundToInt()},${c.roundToInt()},${String.format(Locale.US, "%.2f", pct)}"
             }
+
             else -> {
-                val w1 = v(0); val w2 = v(1); val w3 = v(2); val w4 = v(3)
-                val sd = v(4).takeIf { it > 0.0 } ?: 1.421
+                val ww = v(0)
+                val w1 = v(1).takeIf { it > 0.0 } ?: 16500.0
+                val w2 = v(2)
+                val w3 = v(3).takeIf { it > 0.0 } ?: 1065.0
+                val ys = v(4).takeIf { it > 0.0 } ?: 1.386
                 val mdd = v(5).takeIf { it > 0.0 } ?: 2.290
                 val mc = v(6)
-                val sandHole = (w1 - w2 - w3).coerceAtLeast(1.0)
-                val gb = w4 / (sandHole / sd)
-                val gd = gb / (1.0 + mc / 100.0)
-                val comp = gd / mdd * 100.0
-                tvResult.text = String.format(Locale.US, "Sand: %dg | gb: %.3f | gd: %.3f | Comp: %.2f%%", sandHole.roundToInt(), gb, gd, comp)
-                lastCsvRow = "${w1.roundToInt()},${w2.roundToInt()},${w3.roundToInt()},${w4.roundToInt()},$sd,$mdd,$mc,${String.format(Locale.US, "%.3f", gb)},${String.format(Locale.US, "%.3f", gd)},${String.format(Locale.US, "%.2f", comp)}"
+
+                val w4 = (w1 - w2 - w3).coerceAtLeast(1.0)
+                val gb = (ww / w4) * ys
+                val gd = (100.0 * gb) / (100.0 + mc)
+                val comp = (100.0 * gd) / mdd
+                tvResult.text = String.format(
+                    Locale.US,
+                    "W4: %dg | gb: %.3f | gd: %.3f | Comp: %.2f%%",
+                    w4.roundToInt(), gb, gd, comp
+                )
+                lastCsvRow = "${ww.roundToInt()},${w1.roundToInt()},${w2.roundToInt()},${w3.roundToInt()},${w4.roundToInt()},$ys,$mdd,$mc,${String.format(Locale.US, "%.3f", gb)},${String.format(Locale.US, "%.3f", gd)},${String.format(Locale.US, "%.2f", comp)}"
             }
         }
     }
@@ -207,12 +319,12 @@ class MainActivity : AppCompatActivity() {
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "QC_Logs")
             if (!dir.exists()) dir.mkdirs()
             val name = when (currentTest) {
-                "20mm Sieve" -> "sieve_20mm_log.csv"
-                "10mm Sieve" -> "sieve_10mm_log.csv"
-                "Sand Analysis" -> "sand_analysis_log.csv"
-                "Moisture Content" -> "moisture_log.csv"
-                "Silt Content" -> "silt_log.csv"
-                else -> "fdd_log.csv"
+                "Moisture Content (QC13)" -> "moisture_qc13_log.csv"
+                "20mm Aggregate (QC18)" -> "sieve_20mm_qc18_log.csv"
+                "10mm Aggregate" -> "sieve_10mm_log.csv"
+                "Fine Aggregate - Zone II (QC17)" -> "sieve_zone2_qc17_log.csv"
+                "Silt & Clay Content (QC14)" -> "silt_qc14_log.csv"
+                else -> "fdd_qc07_log.csv"
             }
             val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
             File(dir, name).appendText("$ts,$lastCsvRow\n")
