@@ -51,7 +51,9 @@ class MainActivity : AppCompatActivity() {
         btnExportCsv = findViewById(R.id.btnExportCsv)
         tvResult = findViewById(R.id.tvResult)
 
-        scrollView = (tvResult.parent as? ScrollView) ?: (container.parent as ScrollView)
+        scrollView = container.parent as? ScrollView
+            ?: (container.parent as? ViewGroup)?.parent as? ScrollView
+            ?: ScrollView(this)
 
         setupResultCardAtTop()
         styleSpinnerAndButton()
@@ -86,7 +88,7 @@ class MainActivity : AppCompatActivity() {
             cornerRadius = 48f
         }
         btnExportCsv.setTextColor(Color.parseColor("#1D192B"))
-        btnExportCsv.setTypeface(typeface, Typeface.BOLD)
+        btnExportCsv.setTypeface(btnExportCsv.typeface, Typeface.BOLD)
     }
 
     private fun setupResultCardAtTop() {
@@ -128,14 +130,7 @@ class MainActivity : AppCompatActivity() {
         resultCard.addView(tvResult)
 
         val rootParent = container.parent as? ViewGroup
-        if (rootParent != null) {
-            val idx = rootParent.indexOfChild(container)
-            if (idx >= 0) {
-                rootParent.addView(resultCard, idx)
-            } else {
-                rootParent.addView(resultCard, 0)
-            }
-        }
+        rootParent?.addView(resultCard, 0)
     }
 
     private fun highlightResultCard() {
@@ -461,4 +456,19 @@ class MainActivity : AppCompatActivity() {
         try {
             val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS), "QC_Logs")
             if (!dir.exists()) dir.mkdirs()
-            val name
+            val name = when (currentTest) {
+                "Moisture Content (QC13)" -> "moisture_qc13_log.csv"
+                "20mm Aggregate (QC18)" -> "sieve_20mm_qc18_log.csv"
+                "10mm Aggregate" -> "sieve_10mm_log.csv"
+                "Fine Aggregate - Zone II (QC17)" -> "sieve_zone2_qc17_log.csv"
+                "Silt & Clay Content (QC14)" -> "silt_qc14_log.csv"
+                else -> "fdd_qc07_log.csv"
+            }
+            val ts = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
+            File(dir, name).appendText("$ts,$lastCsvRow\n")
+            Toast.makeText(this, "Saved: $name", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+        }
+    }
+}
